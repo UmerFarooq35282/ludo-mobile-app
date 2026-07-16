@@ -3,14 +3,14 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useMemo, useState } from "react";
 import {
-    Alert,
-    FlatList,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    useWindowDimensions,
-    View,
+  Alert,
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -27,8 +27,14 @@ import { COLORS, LAYOUT, RADIUS, SHADOWS, SPACING } from "@/theme";
 
 import type { GameMode } from "@/types/game-mode";
 
+import { useAuth } from "@/features/auth/AuthContext";
+
 export default function HomeScreen() {
   const { width } = useWindowDimensions();
+
+  const { user, signOut } = useAuth();
+
+  const displayedName = user?.fullName || "";
 
   const [invitedPlayerIds, setInvitedPlayerIds] = useState<string[]>([]);
 
@@ -75,6 +81,23 @@ export default function HomeScreen() {
     });
   }
 
+  function handleLogout(): void {
+    Alert.alert("Sign out", "Are you sure you want to sign out?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Sign out",
+        style: "destructive",
+
+        onPress: () => {
+          void signOut();
+        },
+      },
+    ]);
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
@@ -96,7 +119,7 @@ export default function HomeScreen() {
             <View>
               <Text style={styles.greeting}>Welcome back</Text>
 
-              <Text style={styles.playerName}>{CURRENT_PLAYER.name} 👋</Text>
+              <Text style={styles.playerName}>{displayedName} 👋</Text>
             </View>
 
             <View style={styles.topActions}>
@@ -119,6 +142,22 @@ export default function HomeScreen() {
 
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel="Sign out"
+                onPress={handleLogout}
+                style={({ pressed }) => [
+                  styles.iconButton,
+                  pressed && styles.actionPressed,
+                ]}
+              >
+                <Ionicons
+                  name="log-out-outline"
+                  size={22}
+                  color={COLORS.danger}
+                />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
                 accessibilityLabel="Open profile"
                 style={({ pressed }) => [
                   styles.profileButton,
@@ -130,7 +169,7 @@ export default function HomeScreen() {
                   style={styles.profileAvatar}
                 >
                   <Text style={styles.profileInitial}>
-                    {CURRENT_PLAYER.name.charAt(0).toUpperCase()}
+                    {displayedName.charAt(0).toUpperCase()}
                   </Text>
                 </LinearGradient>
               </Pressable>

@@ -8,6 +8,10 @@ import { AppButton } from "@/components/ui/AppButton";
 import { ROUTES } from "@/constants/routes";
 import { COLORS, SPACING } from "@/theme";
 
+import { Alert } from "react-native";
+
+import { useAuth } from "@/features/auth/AuthContext";
+
 interface RegisterForm {
   fullName: string;
   email: string;
@@ -27,6 +31,9 @@ const INITIAL_FORM: RegisterForm = {
 export default function RegisterScreen() {
   const [form, setForm] = useState<RegisterForm>(INITIAL_FORM);
   const [errors, setErrors] = useState<RegisterErrors>({});
+  const { signUp } = useAuth();
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateField(field: keyof RegisterForm, value: string): void {
     setForm((current) => ({
@@ -68,16 +75,29 @@ export default function RegisterScreen() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleRegister(): void {
-    if (!validateForm()) {
+  async function handleRegister(): Promise<void> {
+    if (!validateForm() || isSubmitting) {
       return;
     }
 
-    /*
-     * Temporary UI navigation.
-     * Registration API will replace this.
-     */
-    router.replace(ROUTES.HOME);
+    try {
+      setIsSubmitting(true);
+
+      await signUp({
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+    } catch (error) {
+      console.error("Registration failed:", error);
+
+      Alert.alert(
+        "Unable to create account",
+        "Something went wrong. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -133,7 +153,14 @@ export default function RegisterScreen() {
       />
 
       <View style={styles.buttonContainer}>
-        <AppButton title="Create account" onPress={handleRegister} />
+        <AppButton
+          title="Create account"
+          isLoading={isSubmitting}
+          disabled={isSubmitting}
+          onPress={() => {
+            void handleRegister();
+          }}
+        />
       </View>
 
       <View style={styles.footer}>

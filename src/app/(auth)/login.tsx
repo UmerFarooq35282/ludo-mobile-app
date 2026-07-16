@@ -6,7 +6,9 @@ import { AuthScreenLayout } from "@/components/auth/AuthScreenLayout";
 import { AppTextField } from "@/components/forms/AppTextField";
 import { AppButton } from "@/components/ui/AppButton";
 import { ROUTES } from "@/constants/routes";
+import { useAuth } from "@/features/auth/AuthContext";
 import { COLORS, SPACING } from "@/theme";
+import { Alert } from "react-native";
 
 interface LoginForm {
   email: string;
@@ -23,6 +25,10 @@ const INITIAL_FORM: LoginForm = {
 export default function LoginScreen() {
   const [form, setForm] = useState<LoginForm>(INITIAL_FORM);
   const [errors, setErrors] = useState<LoginErrors>({});
+
+  const { signIn } = useAuth();
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function updateField(field: keyof LoginForm, value: string): void {
     setForm((current) => ({
@@ -57,16 +63,28 @@ export default function LoginScreen() {
     return Object.keys(nextErrors).length === 0;
   }
 
-  function handleLogin(): void {
-    if (!validateForm()) {
+  async function handleLogin(): Promise<void> {
+    if (!validateForm() || isSubmitting) {
       return;
     }
 
-    /*
-     * Temporary UI navigation.
-     * Backend login API will replace this in the authentication lesson.
-     */
-    router.replace(ROUTES.HOME);
+    try {
+      setIsSubmitting(true);
+
+      await signIn({
+        email: form.email.trim(),
+        password: form.password,
+      });
+    } catch (error) {
+      console.error("Login failed:", error);
+
+      Alert.alert(
+        "Unable to sign in",
+        "Something went wrong. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -96,7 +114,9 @@ export default function LoginScreen() {
         value={form.password}
         error={errors.password}
         onChangeText={(value) => updateField("password", value)}
-        onSubmitEditing={handleLogin}
+        onSubmitEditing={() => {
+          void handleLogin();
+        }}
       />
 
       <Pressable
@@ -110,7 +130,14 @@ export default function LoginScreen() {
       </Pressable>
 
       <View style={styles.buttonContainer}>
-        <AppButton title="Sign in" onPress={handleLogin} />
+        <AppButton
+          title="Sign in"
+          isLoading={isSubmitting}
+          disabled={isSubmitting}
+          onPress={() => {
+            void handleLogin();
+          }}
+        />
       </View>
 
       <View style={styles.footer}>
