@@ -35,7 +35,7 @@ export default function HomeScreen() {
 
   const { user, signOut } = useAuth();
 
-  const displayedName = user?.fullName || "";
+  const displayName = user?.fullName || user?.username || CURRENT_PLAYER.name;
 
   const [invitedPlayerIds, setInvitedPlayerIds] = useState<string[]>([]);
 
@@ -120,7 +120,8 @@ export default function HomeScreen() {
             <View>
               <Text style={styles.greeting}>Welcome back</Text>
 
-              <Text style={styles.playerName}>{displayedName} 👋</Text>
+              <Text style={styles.playerName}>{displayName} 👋</Text>
+              <Text style={styles.greeting}>{user?.email}</Text>
             </View>
 
             <View style={styles.topActions}>
@@ -170,7 +171,7 @@ export default function HomeScreen() {
                   style={styles.profileAvatar}
                 >
                   <Text style={styles.profileInitial}>
-                    {displayedName.charAt(0).toUpperCase()}
+                    {displayName.charAt(0).toUpperCase()}
                   </Text>
                 </LinearGradient>
               </Pressable>

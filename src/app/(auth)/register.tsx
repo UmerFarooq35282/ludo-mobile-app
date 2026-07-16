@@ -6,14 +6,14 @@ import { AuthScreenLayout } from "@/components/auth/AuthScreenLayout";
 import { AppTextField } from "@/components/forms/AppTextField";
 import { AppButton } from "@/components/ui/AppButton";
 import { ROUTES } from "@/constants/routes";
+import { getApiErrorMessage } from "@/services/api/api-error";
 import { COLORS, SPACING } from "@/theme";
-
 import { Alert } from "react-native";
 
 import { useAuth } from "@/features/auth/AuthContext";
 
 interface RegisterForm {
-  fullName: string;
+  username: string;
   email: string;
   password: string;
   confirmPassword: string;
@@ -22,7 +22,7 @@ interface RegisterForm {
 type RegisterErrors = Partial<Record<keyof RegisterForm, string>>;
 
 const INITIAL_FORM: RegisterForm = {
-  fullName: "",
+  username: "",
   email: "",
   password: "",
   confirmPassword: "",
@@ -50,8 +50,8 @@ export default function RegisterScreen() {
   function validateForm(): boolean {
     const nextErrors: RegisterErrors = {};
 
-    if (form.fullName.trim().length < 3) {
-      nextErrors.fullName = "Enter your complete name.";
+    if (form.username.trim().length < 3) {
+      nextErrors.username = "Username must contain at least 3 characters.";
     }
 
     if (!form.email.trim()) {
@@ -84,7 +84,7 @@ export default function RegisterScreen() {
       setIsSubmitting(true);
 
       await signUp({
-        fullName: form.fullName.trim(),
+        username: form.username.trim(),
         email: form.email.trim(),
         password: form.password,
       });
@@ -93,7 +93,7 @@ export default function RegisterScreen() {
 
       Alert.alert(
         "Unable to create account",
-        "Something went wrong. Please try again.",
+        getApiErrorMessage(error, "Account could not be created."),
       );
     } finally {
       setIsSubmitting(false);
@@ -106,14 +106,15 @@ export default function RegisterScreen() {
       subtitle="Join the game, invite friends and start winning."
     >
       <AppTextField
-        label="Full name"
+        label="Username"
         icon="person-outline"
-        placeholder="Enter your full name"
-        autoCapitalize="words"
+        placeholder="Choose a username"
+        autoCapitalize="none"
+        autoCorrect={false}
         returnKeyType="next"
-        value={form.fullName}
-        error={errors.fullName}
-        onChangeText={(value) => updateField("fullName", value)}
+        value={form.username}
+        error={errors.username}
+        onChangeText={(value) => updateField("username", value)}
       />
 
       <AppTextField

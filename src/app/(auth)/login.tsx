@@ -7,6 +7,7 @@ import { AppTextField } from "@/components/forms/AppTextField";
 import { AppButton } from "@/components/ui/AppButton";
 import { ROUTES } from "@/constants/routes";
 import { useAuth } from "@/features/auth/AuthContext";
+import { getApiErrorMessage } from "@/services/api/api-error";
 import { COLORS, SPACING } from "@/theme";
 import { Alert } from "react-native";
 
@@ -80,7 +81,7 @@ export default function LoginScreen() {
 
       Alert.alert(
         "Unable to sign in",
-        "Something went wrong. Please try again.",
+        getApiErrorMessage(error, "Email or password is incorrect."),
       );
     } finally {
       setIsSubmitting(false);

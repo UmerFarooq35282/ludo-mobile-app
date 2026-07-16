@@ -8,17 +8,18 @@ import {
     useState,
 } from "react";
 
+import { getCurrentUserRequest } from "@/services/api/user.service";
+
+import { logoutRequest, signInRequest, signUpRequest } from "./auth.service";
+
 import {
-    getStoredSession,
-    removeStoredSession,
-    storeSession,
-} from "./auth.storage";
+    clearSession,
+    getCurrentSession,
+    hydrateSession,
+    saveSession,
+    subscribeToSession,
+} from "./auth.session";
 
-import { signInRequest, signUpRequest } from "./auth.service";
-
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type {
     AuthSession,
     AuthUser,
@@ -48,46 +49,66 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    let componentIsActive = true;
+    const unsubscribe = subscribeToSession((nextSession) => {
+      setSession(nextSession);
+    });
 
-    async function restoreSession(): Promise<void> {
+    async function bootstrapAuthentication(): Promise<void> {
       try {
-        const storedSession = await getStoredSession();
+        const storedSession = await hydrateSession();
 
-        if (componentIsActive) {
-          setSession(storedSession);
+        if (!storedSession) {
+          return;
         }
+
+        const currentUser = await getCurrentUserRequest();
+
+        const latestSession = getCurrentSession();
+
+        if (!latestSession) {
+          return;
+        }
+
+        await saveSession({
+          ...latestSession,
+          user: currentUser,
+        });
+      } catch (error) {
+        console.error("Unable to restore authenticated user:", error);
+
+        await clearSession();
       } finally {
-        if (componentIsActive) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       }
     }
 
-    void restoreSession();
+    void bootstrapAuthentication();
 
-    return () => {
-      componentIsActive = false;
-    };
+    return unsubscribe;
   }, []);
 
   const signIn = useCallback(async (payload: SignInPayload): Promise<void> => {
     const nextSession = await signInRequest(payload);
 
-    await storeSession(nextSession);
-    setSession(nextSession);
+    await saveSession(nextSession);
   }, []);
 
   const signUp = useCallback(async (payload: SignUpPayload): Promise<void> => {
     const nextSession = await signUpRequest(payload);
 
-    await storeSession(nextSession);
-    setSession(nextSession);
+    await saveSession(nextSession);
   }, []);
 
   const signOut = useCallback(async (): Promise<void> => {
-    await removeStoredSession();
-    setSession(null);
+    const activeSession = getCurrentSession();
+
+    try {
+      await logoutRequest(activeSession?.refreshToken ?? null);
+    } catch (error) {
+      console.error("Backend logout request failed:", error);
+    } finally {
+      await clearSession();
+    }
   }, []);
 
   const contextValue = useMemo<AuthContextValue>(
@@ -111,68 +132,8 @@ export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside an AuthProvider.");
+    throw new Error("useAuth must be used inside AuthProvider.");
   }
 
   return context;
 }
-
-import { COLORS, RADIUS, SPACING } from "@/theme";
-
-export function SessionLoadingScreen() {
-  return (
-    <View style={styles.container}>
-      <LinearGradient
-        colors={[COLORS.primary, COLORS.primaryDark]}
-        style={styles.logo}
-      >
-        <Ionicons name="game-controller" size={36} color={COLORS.white} />
-      </LinearGradient>
-
-      <Text style={styles.title}>Ludo Arena</Text>
-
-      <ActivityIndicator
-        size="small"
-        color={COLORS.primary}
-        style={styles.loader}
-      />
-
-      <Text style={styles.message}>Restoring your session...</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: SPACING.xxl,
-    backgroundColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  logo: {
-    width: 76,
-    height: 76,
-    borderRadius: RADIUS.xl,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  title: {
-    marginTop: SPACING.lg,
-    fontSize: 24,
-    fontWeight: "900",
-    color: COLORS.textPrimary,
-  },
-
-  loader: {
-    marginTop: SPACING.xxl,
-  },
-
-  message: {
-    marginTop: SPACING.md,
-    fontSize: 13,
-    color: COLORS.textSecondary,
-  },
-});
