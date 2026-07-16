@@ -17,6 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GameModeCard } from "@/components/GameModeCard";
 import { OnlinePlayerCard } from "@/components/OnlinePlayerCard";
 import { StatCard } from "@/components/StatCard";
+import { BackendStatusCard } from "@/components/feedback/BackendStatusCard";
 
 import { CURRENT_PLAYER, DASHBOARD_STATS } from "@/data/dashboard";
 
@@ -233,6 +234,7 @@ export default function HomeScreen() {
                 <Text style={styles.addCoinText}>Add coins</Text>
               </Pressable>
             </View>
+            {__DEV__ ? <BackendStatusCard /> : null}
 
             <View style={styles.progressHeader}>
               <Text style={styles.progressText}>Progress to next level</Text>
