@@ -1,3 +1,5 @@
+import type { UserStatus } from "@/constants/presence-status";
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -5,9 +7,13 @@ export interface AuthUser {
 
   fullName?: string;
   avatarUrl?: string | null;
+  bio?: string | null;
+
   role?: string;
   accountStatus?: string;
-  presenceStatus?: string;
+
+  status?: UserStatus;
+  lastSeenAt?: string | null;
 }
 
 export interface AuthSession {
