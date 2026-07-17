@@ -10,6 +10,8 @@ export function getApiErrorMessage(
   error: unknown,
   fallbackMessage = "Something went wrong. Please try again.",
 ): string {
+  console.log(error);
+
   if (!axios.isAxiosError(error)) {
     return error instanceof Error ? error.message : fallbackMessage;
   }

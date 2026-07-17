@@ -133,9 +133,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   const signIn = useCallback(async (payload: SignInPayload): Promise<void> => {
-    const nextSession = await signInRequest(payload);
+    const session = await signInRequest(payload);
 
-    await saveSession(nextSession);
+    await saveSession(session);
   }, []);
 
   const signUp = useCallback(async (payload: SignUpPayload): Promise<void> => {

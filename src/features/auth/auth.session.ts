@@ -1,7 +1,7 @@
 import {
-    deleteStoredSession,
-    readStoredSession,
-    writeStoredSession,
+  deleteStoredSession,
+  readStoredSession,
+  writeStoredSession,
 } from "./auth.storage";
 
 import type { AuthSession } from "./auth.types";
@@ -34,7 +34,6 @@ export async function saveSession(session: AuthSession): Promise<void> {
   await writeStoredSession(session);
 
   currentSession = session;
-
   notifyListeners();
 }
 
