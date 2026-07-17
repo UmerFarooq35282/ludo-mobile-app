@@ -1,31 +1,42 @@
 import {
-    createContext,
-    type ReactNode,
-    useCallback,
-    useContext,
-    useEffect,
-    useMemo,
-    useState,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
 } from "react";
 
-import { getCurrentUserRequest } from "@/services/api/user.service";
+import {
+  getCurrentUserRequest,
+  updateCurrentUserRequest,
+  updateUserStatusRequest,
+  type UpdateProfilePayload,
+} from "@/services/api/user.service";
 
+import type { UserStatus } from "@/constants/presence-status";
 import { logoutRequest, signInRequest, signUpRequest } from "./auth.service";
 
 import {
-    clearSession,
-    getCurrentSession,
-    hydrateSession,
-    saveSession,
-    subscribeToSession,
+  clearSession,
+  getCurrentSession,
+  hydrateSession,
+  saveSession,
+  subscribeToSession,
 } from "./auth.session";
 
 import type {
-    AuthSession,
-    AuthUser,
-    SignInPayload,
-    SignUpPayload,
+  AuthSession,
+  AuthUser,
+  SignInPayload,
+  SignUpPayload,
 } from "./auth.types";
+
+import {
+  connectSocket,
+  disconnectSocket,
+} from "@/services/socket/socket-client";
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -35,6 +46,12 @@ interface AuthContextValue {
   signIn: (payload: SignInPayload) => Promise<void>;
   signUp: (payload: SignUpPayload) => Promise<void>;
   signOut: () => Promise<void>;
+
+  refreshUser: () => Promise<void>;
+
+  updateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+
+  updatePresenceStatus: (status: UserStatus) => Promise<void>;
 }
 
 interface AuthProviderProps {
@@ -81,11 +98,39 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setIsLoading(false);
       }
     }
-
     void bootstrapAuthentication();
 
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (!session?.accessToken) {
+      disconnectSocket();
+      return;
+    }
+
+    connectSocket(session.accessToken);
+
+    return () => {
+      disconnectSocket();
+    };
+  }, [session?.accessToken]);
+
+  const persistUpdatedUser = useCallback(
+    async (nextUser: AuthUser): Promise<void> => {
+      const activeSession = getCurrentSession();
+
+      if (!activeSession) {
+        throw new Error("No authenticated session is available.");
+      }
+
+      await saveSession({
+        ...activeSession,
+        user: nextUser,
+      });
+    },
+    [],
+  );
 
   const signIn = useCallback(async (payload: SignInPayload): Promise<void> => {
     const nextSession = await signInRequest(payload);
@@ -110,17 +155,56 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await clearSession();
     }
   }, []);
+  const refreshUser = useCallback(async (): Promise<void> => {
+    const nextUser = await getCurrentUserRequest();
+
+    await persistUpdatedUser(nextUser);
+  }, [persistUpdatedUser]);
+
+  const updateProfile = useCallback(
+    async (payload: UpdateProfilePayload): Promise<void> => {
+      const updatedUser = await updateCurrentUserRequest(payload);
+
+      await persistUpdatedUser(updatedUser);
+    },
+    [persistUpdatedUser],
+  );
+
+  const updatePresenceStatus = useCallback(
+    async (status: UserStatus): Promise<void> => {
+      const updatedUser = await updateUserStatusRequest(status);
+
+      await persistUpdatedUser(updatedUser);
+    },
+    [persistUpdatedUser],
+  );
 
   const contextValue = useMemo<AuthContextValue>(
     () => ({
       session,
       user: session?.user ?? null,
       isLoading,
+
       signIn,
       signUp,
       signOut,
+
+      refreshUser,
+      updateProfile,
+      updatePresenceStatus,
     }),
-    [session, isLoading, signIn, signUp, signOut],
+    [
+      session,
+      isLoading,
+
+      signIn,
+      signUp,
+      signOut,
+
+      refreshUser,
+      updateProfile,
+      updatePresenceStatus,
+    ],
   );
 
   return (

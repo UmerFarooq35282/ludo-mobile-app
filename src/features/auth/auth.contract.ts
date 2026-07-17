@@ -35,21 +35,14 @@ export function normalizeUser(value: unknown): AuthUser {
     id,
     username,
     email,
-
     fullName: getString(user.fullName, user.displayName, user.name),
-
     avatarUrl:
       getString(user.avatarUrl, user.avatar, user.profileImage) ?? null,
-
+    bio: getString(user.bio) ?? null,
     role: getString(user.role),
-
     accountStatus: getString(user.accountStatus, user.account_status),
-
-    presenceStatus: getString(
-      user.presenceStatus,
-      user.presence_status,
-      user.status,
-    ),
+    status: getString(user.status) as AuthUser["status"],
+    lastSeenAt: getString(user.lastSeenAt, user.last_seen_at) ?? null,
   };
 }
 

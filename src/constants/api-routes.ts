@@ -8,5 +8,9 @@ export const API_ROUTES = {
 
   USERS: {
     ME: "/users/me",
+    STATUS: "/users/me/status",
+
+    SEARCH: "/users/search",
+    BY_ID: (userId: string) => `/users/${userId}`,
   },
 } as const;
