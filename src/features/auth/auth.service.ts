@@ -1,24 +1,27 @@
 import { API_ROUTES } from "@/constants/api-routes";
 import { publicApiClient } from "@/services/api/api-client";
 
-import { normalizeAuthResponse } from "./auth.contract";
+import { normalizeAuthResponse, normalizeUser } from "./auth.contract";
 
 import type {
-    AuthSession,
-    AuthUser,
-    SignInPayload,
-    SignUpPayload,
+  AuthSession,
+  AuthUser,
+  SignInPayload,
+  SignUpPayload,
 } from "./auth.types";
 
 export async function signInRequest(
   payload: SignInPayload,
 ): Promise<AuthSession> {
-  const response = await publicApiClient.post(API_ROUTES.AUTH.LOGIN, {
-    email: payload.email.trim().toLowerCase(),
-    password: payload.password,
-  });
+  const response = await publicApiClient.post(API_ROUTES.AUTH.LOGIN, payload);
 
-  return normalizeAuthResponse(response.data);
+  const data = response.data.data;
+
+  return {
+    user: normalizeUser(data.user),
+    accessToken: data.tokens.accessToken,
+    refreshToken: data.tokens.refreshToken,
+  };
 }
 
 export async function signUpRequest(
