@@ -32,4 +32,31 @@ export const API_ROUTES = {
 
     REMOVE_FRIEND: (friendId: string) => `/friends/${friendId}`,
   },
+  CONVERSATIONS: {
+    LIST: "/conversations",
+
+    PRIVATE: "/conversations/private",
+
+    GROUPS: "/conversations/groups",
+
+    DETAILS: (conversationId: string) => `/conversations/${conversationId}`,
+
+    ADD_MEMBER: (conversationId: string) =>
+      `/conversations/${conversationId}/members`,
+
+    REMOVE_MEMBER: (conversationId: string, userId: string) =>
+      `/conversations/${conversationId}/members/${userId}`,
+  },
+
+  MESSAGES: {
+    LIST: (conversationId: string) =>
+      `/messages/conversations/${conversationId}`,
+
+    SEND: (conversationId: string) =>
+      `/messages/conversations/${conversationId}`,
+
+    READ: (messageId: string) => `/messages/${messageId}/read`,
+
+    DELETE: (messageId: string) => `/messages/${messageId}`,
+  },
 } as const;
