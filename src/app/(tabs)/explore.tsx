@@ -4,16 +4,16 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Pressable,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    TextInput,
-    useWindowDimensions,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,15 +31,15 @@ import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { getSocket } from "@/services/socket/socket-client";
 
 import {
-    acceptFriendRequest,
-    cancelFriendRequest,
-    getFriendsRequest,
-    getIncomingRequests,
-    getOutgoingRequests,
-    rejectFriendRequest,
-    removeFriendRequest,
-    searchUsersRequest,
-    sendFriendRequest,
+  acceptFriendRequest,
+  cancelFriendRequest,
+  getFriendsRequest,
+  getIncomingRequests,
+  getOutgoingRequests,
+  rejectFriendRequest,
+  removeFriendRequest,
+  searchUsersRequest,
+  sendFriendRequest,
 } from "@/services/api/friend.service";
 
 import { getApiErrorMessage } from "@/services/api/api-error";
@@ -48,8 +48,11 @@ import type { FriendRequest, FriendUser } from "@/types/friend";
 
 import type { PresenceUpdatedPayload } from "@/types/presence";
 
-import { useAuth } from "@/features/auth/AuthContext";
 import { COLORS, LAYOUT, RADIUS, SPACING } from "@/theme";
+
+import { useRouter } from "expo-router";
+
+import { createPrivateConversation } from "@/services/api/conversation.service";
 
 type MainTab = "search" | "requests" | "friends";
 
@@ -58,7 +61,11 @@ type RequestTab = "incoming" | "outgoing";
 const MINIMUM_SEARCH_LENGTH = 2;
 
 export default function PlayersScreen() {
-  const { user } = useAuth();
+  const router = useRouter();
+
+  const [openingChatUserId, setOpeningChatUserId] = useState<string | null>(
+    null,
+  );
 
   const { width } = useWindowDimensions();
 
@@ -256,6 +263,27 @@ export default function PlayersScreen() {
     };
   }, []);
 
+  async function handleOpenChat(friend: FriendUser): Promise<void> {
+    try {
+      console.log("Opening chat with:", friend.id);
+
+      const conversation = await createPrivateConversation(friend.id);
+
+      router.push({
+        pathname: "/conversations/[conversationId]",
+        params: {
+          conversationId: conversation.id,
+        },
+      });
+    } catch (error: any) {
+      console.log("Create conversation error:", error.response?.data ?? error);
+
+      Alert.alert(
+        "Unable to open chat",
+        error.response?.data?.message ?? "Failed to create conversation.",
+      );
+    }
+  }
   async function handleRefresh(): Promise<void> {
     try {
       setIsRefreshing(true);
@@ -502,6 +530,7 @@ export default function PlayersScreen() {
               key={friend.id}
               friend={friend}
               onRemove={handleRemoveFriend}
+              onMessage={handleOpenChat}
             />
           ))}
         </View>

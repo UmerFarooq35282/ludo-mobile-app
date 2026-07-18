@@ -11,9 +11,10 @@ import { UserAvatar } from "./UserAvatar";
 interface FriendCardProps {
   friend: FriendUser;
   onRemove: (friend: FriendUser) => void;
+  onMessage: (friend: FriendUser) => void;
 }
 
-export function FriendCard({ friend, onRemove }: FriendCardProps) {
+export function FriendCard({ friend, onRemove, onMessage }: FriendCardProps) {
   return (
     <View style={styles.card}>
       <UserAvatar username={friend.username} status={friend.status} />
@@ -30,6 +31,15 @@ export function FriendCard({ friend, onRemove }: FriendCardProps) {
         ) : null}
       </View>
 
+      <Pressable onPress={() => onMessage(friend)} style={styles.messageButton}>
+        <Ionicons
+          name="chatbubble-ellipses-outline"
+          size={18}
+          color={COLORS.white}
+        />
+
+        <Text style={styles.messageButtonText}>Message</Text>
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Remove ${friend.username}`}
@@ -88,5 +98,21 @@ const styles = StyleSheet.create({
 
   pressed: {
     opacity: 0.65,
+  },
+  messageButton: {
+    minHeight: 40,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADIUS.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  messageButtonText: {
+    marginLeft: SPACING.xs,
+    fontSize: 12,
+    fontWeight: "800",
+    color: COLORS.white,
   },
 });
