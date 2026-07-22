@@ -4,6 +4,7 @@ import { StatusBar } from "expo-status-bar";
 
 import { SessionLoadingScreen } from "@/components/feedback/SessionLoadingScreen";
 import { AuthProvider, useAuth } from "@/features/auth/AuthContext";
+import { GameInviteProvider } from "@/features/game-invite/GameInviteContext";
 import { COLORS } from "@/theme";
 
 function RootNavigator() {
@@ -37,8 +38,10 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <RootNavigator />
+      <GameInviteProvider>
+        <StatusBar style="dark" />
+        <RootNavigator />
+      </GameInviteProvider>
     </AuthProvider>
   );
 }
