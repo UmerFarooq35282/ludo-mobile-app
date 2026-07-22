@@ -59,4 +59,38 @@ export const API_ROUTES = {
 
     DELETE: (messageId: string) => `/messages/${messageId}`,
   },
+  GAMES: {
+    CREATE: "/games",
+
+    JOIN: "/games/join",
+
+    MINE: "/games/mine",
+
+    MATCHMAKING: "/games/matchmaking",
+
+    DETAILS: (roomCode: string) => `/games/${roomCode}`,
+
+    READY: (roomCode: string) => `/games/${roomCode}/ready`,
+
+    START: (roomCode: string) => `/games/${roomCode}/start`,
+
+    ROLL: (roomCode: string) => `/games/${roomCode}/roll`,
+
+    MOVE: (roomCode: string) => `/games/${roomCode}/move`,
+
+    LEAVE: (roomCode: string) => `/games/${roomCode}/leave`,
+  },
+  GAME_INVITES: {
+    CREATE: "/game-invites",
+
+    RECEIVED: "/game-invites/received",
+
+    SENT: "/game-invites/sent",
+
+    ACCEPT: (inviteId: string) => `/game-invites/${inviteId}/accept`,
+
+    DECLINE: (inviteId: string) => `/game-invites/${inviteId}/decline`,
+
+    CANCEL: (inviteId: string) => `/game-invites/${inviteId}/cancel`,
+  },
 } as const;

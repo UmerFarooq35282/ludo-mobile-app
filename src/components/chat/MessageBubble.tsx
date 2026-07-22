@@ -1,6 +1,12 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-import { StyleSheet, Text, View } from "react-native";
+import {
+    ActivityIndicator,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
 
 import type { ChatMessage } from "@/types/chat";
 
@@ -9,6 +15,8 @@ import { COLORS, RADIUS, SPACING } from "@/theme";
 interface MessageBubbleProps {
   message: ChatMessage;
   currentUserId: string;
+  isDeleting?: boolean;
+  onLongPress?: (message: ChatMessage) => void;
 }
 
 function formatMessageTime(value: string): string {
@@ -24,7 +32,12 @@ function formatMessageTime(value: string): string {
   });
 }
 
-export function MessageBubble({ message, currentUserId }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  currentUserId,
+  isDeleting = false,
+  onLongPress,
+}: MessageBubbleProps) {
   const isOwnMessage = message.sender.id === currentUserId;
 
   const isDeleted = Boolean(message.deletedAt) || message.status === "DELETED";
@@ -34,30 +47,27 @@ export function MessageBubble({ message, currentUserId }: MessageBubbleProps) {
   );
 
   return (
-    <View
+    <Pressable
+      disabled={!isOwnMessage || isDeleted || isDeleting || !onLongPress}
+      delayLongPress={450}
+      onLongPress={() => onLongPress?.(message)}
       style={[
-        styles.row,
-        isOwnMessage ? styles.ownMessageRow : styles.receivedMessageRow,
+        styles.bubble,
+        isOwnMessage ? styles.ownBubble : styles.receivedBubble,
+        isDeleting && styles.deletingBubble,
       ]}
     >
       {!isOwnMessage ? (
-        <View style={styles.senderAvatar}>
-          <Text style={styles.senderInitial}>
-            {message.sender.username.charAt(0).toUpperCase()}
-          </Text>
-        </View>
+        <Text style={styles.senderName}>{message.sender.username}</Text>
       ) : null}
 
-      <View
-        style={[
-          styles.bubble,
-          isOwnMessage ? styles.ownBubble : styles.receivedBubble,
-        ]}
-      >
-        {!isOwnMessage ? (
-          <Text style={styles.senderName}>{message.sender.username}</Text>
-        ) : null}
-
+      {isDeleting ? (
+        <ActivityIndicator
+          size="small"
+          color={COLORS.white}
+          style={styles.deleteLoader}
+        />
+      ) : (
         <Text
           style={[
             styles.messageText,
@@ -67,23 +77,23 @@ export function MessageBubble({ message, currentUserId }: MessageBubbleProps) {
         >
           {isDeleted ? "This message was deleted" : message.content}
         </Text>
+      )}
 
-        <View style={styles.metaRow}>
-          <Text style={[styles.time, isOwnMessage && styles.ownTime]}>
-            {formatMessageTime(message.createdAt)}
-          </Text>
+      <View style={styles.metaRow}>
+        <Text style={[styles.time, isOwnMessage && styles.ownTime]}>
+          {formatMessageTime(message.createdAt)}
+        </Text>
 
-          {isOwnMessage ? (
-            <Ionicons
-              name={recipientRead ? "checkmark-done" : "checkmark"}
-              size={15}
-              color={recipientRead ? "#BFDBFE" : "rgba(255,255,255,0.75)"}
-              style={styles.readIcon}
-            />
-          ) : null}
-        </View>
+        {isOwnMessage ? (
+          <Ionicons
+            name={recipientRead ? "checkmark-done" : "checkmark"}
+            size={15}
+            color={recipientRead ? "#BFDBFE" : "rgba(255,255,255,0.75)"}
+            style={styles.readIcon}
+          />
+        ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -183,5 +193,13 @@ const styles = StyleSheet.create({
 
   readIcon: {
     marginLeft: 3,
+  },
+  deletingBubble: {
+    opacity: 0.7,
+  },
+
+  deleteLoader: {
+    minWidth: 60,
+    marginVertical: SPACING.xs,
   },
 });

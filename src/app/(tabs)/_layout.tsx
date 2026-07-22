@@ -1,9 +1,10 @@
+import { useGameInvites } from "@/features/game-invite/GameInviteContext";
+import { COLORS, SHADOWS } from "@/theme";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
 
-import { COLORS, SHADOWS } from "@/theme";
-
 export default function TabLayout() {
+  const { pendingCount } = useGameInvites();
   return (
     <Tabs
       screenOptions={{
@@ -37,7 +38,26 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="games"
+        options={{
+          title: "Games",
 
+          tabBarBadge: pendingCount > 0 ? pendingCount : undefined,
+
+          tabBarBadgeStyle: {
+            fontSize: 10,
+          },
+
+          tabBarIcon: ({ color, size, focused }) => (
+            <Ionicons
+              name={focused ? "game-controller" : "game-controller-outline"}
+              size={size}
+              color={color}
+            />
+          ),
+        }}
+      />
       <Tabs.Screen
         name="explore"
         options={{
@@ -48,6 +68,7 @@ export default function TabLayout() {
           ),
         }}
       />
+
       <Tabs.Screen
         name="profile"
         options={{
